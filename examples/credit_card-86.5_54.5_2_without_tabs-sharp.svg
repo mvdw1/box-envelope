@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="157mm" height="123mm" viewBox="-33.25 -32.25 157 123" fill="none" stroke-width="0.2">
+    <g stroke="green">
+      <rect width="90.5" height="58.5"/>
+      <rect x="2" y="2" width="86.5" height="54.5"/>
+    </g><path stroke="red" d="M 2,0 L 34.25000000000001,-32.25 L 56.24999999999999,-32.25 L 88.5,0  L 88.5,2 L 90.5,2 L 123.75,29.25 L 90.5,56.5 L 88.5,56.5  L 88.5,58.5 L 56.24999999999999,90.75 L 34.25000000000001,90.75 L 2,58.5  L 2,56.5 L 0,56.5 L -33.25,29.25 L 0,2 L 2,2  Z"/></svg>
