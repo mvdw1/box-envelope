@@ -11,7 +11,19 @@ Keep [index.html](index.html) and [envelope.js](envelope.js) together. Open inde
 3. Drag the 3D preview to rotate it and use the fold slider to check coverage. The preview approximates folding and ignores paper thickness and collisions.
 4. Check the minimum paper size, allow for machine margins and select **Download SVG**.
 
+## Examples
+
 See [examples](examples/) for box templates with and without tabs and credit-card wrappers with rounded and sharp corners.
+
+### Example Wrapping a card game box
+
+The photos show the same wrapper from both sides. Fold the walls up along the green fold lines, tuck the corner tabs inside the side walls and close the shorter flaps first. A sticker holds the two remaining flaps together.
+
+| Box and flat cutout | Inside of the wrapper |
+| --- | --- |
+| ![A card game box beside the tree-patterned cutout](examples/card-game-box/flat.jpg) | ![Raised walls and corner tabs with the plain side facing up](examples/card-game-box/folds.jpg) |
+| **Folding the flaps** | **Sealed wrapper** |
+| ![Two patterned flaps folded over the box](examples/card-game-box/box.jpg) | ![Finished wrapper closed with a small sticker](examples/card-game-box/wrapped.jpg) |
 
 ## Laser cutting
 
