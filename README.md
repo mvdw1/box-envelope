@@ -4,7 +4,7 @@ Create a paper wrapper for a rectangular box and export a full-size SVG for lase
 
 ## Browser editor
 
-Open [index.html](index.html) locally or serve it as a static page. The editor runs entirely in the browser.
+Keep [index.html](index.html) and [envelope.js](envelope.js) together. Open index.html locally or serve both files from the same directory. The editor runs entirely in the browser.
 
 1. Enter the inside width, height and depth in millimeters, including clearance. For example, use 124 × 98 × 22 mm for a 122 × 96 × 20 mm box with 2 mm added to each dimension.
 2. Choose whether to include corner tabs. Expand **Advanced** to adjust overlap, rounding, flap angle and tab dimensions. Negative overlap leaves a gap.
@@ -32,6 +32,12 @@ Arguments are width, height, depth in millimeters, tabs (1 for enabled or 0 for 
 ```sh
 python3 box-envelope.py 124 98 22 1 box-124_98_22_with_tabs.svg
 ```
+
+## Testing
+
+Run `node --test tests/envelope.test.js` with Node.js 20 or newer to check the geometry and compare the SVG output with the examples. No npm packages are required.
+
+To check browser interactions, run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and open [the browser test](http://127.0.0.1:8000/tests/browser.html). It should display **PASS** above the editor.
 
 ## License
 

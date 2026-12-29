@@ -1,4 +1,5 @@
-import sys
+import argparse
+import math
 import svgwrite
 
 px_to_mm = 3.7795275590551
@@ -213,16 +214,17 @@ def draw_envelope(box_width_mm, box_height_mm, box_depth_mm, with_tabs, filename
     dwg.save()
 
 if __name__ == "__main__":
-    if len(sys.argv) < 5 or len(sys.argv) > 6:
-        print("usage: {sys.argv[0]} width height depth tabs [filename]\n with width, height, depth as size in mm, with_tabs 0/1, and optionally output filename")
-    else:
-        box_width = float(sys.argv[1])
-        box_height = float(sys.argv[2])
-        box_depth = float(sys.argv[3])
-        with_tabs = float(sys.argv[4])
-        filename = "envelope.svg"
-        if len(sys.argv) == 6:
-            filename = sys.argv[5]
-        draw_envelope(box_width, box_height, box_depth, with_tabs, filename)
-        
-        print(f"Envelope for box with dimensions h:{box_height} w:{box_width} d:{box_depth} created and stored as {filename}")
+    parser = argparse.ArgumentParser(description="Generate an envelope SVG. Dimensions are in mm.")
+    parser.add_argument("width", type=float)
+    parser.add_argument("height", type=float)
+    parser.add_argument("depth", type=float)
+    parser.add_argument("tabs", type=int, choices=[0, 1])
+    parser.add_argument("filename", nargs="?", default="envelope.svg")
+    args = parser.parse_args()
+    dimensions = (args.width, args.height, args.depth)
+    if not all(math.isfinite(value) and value > 0 for value in dimensions):
+        parser.error("Dimensions must be finite and positive.")
+    if args.tabs and args.depth <= 4:
+        parser.error("Corner tabs require a depth greater than 4 mm.")
+    draw_envelope(*dimensions, bool(args.tabs), args.filename)
+    print(f"Envelope saved to {args.filename}")

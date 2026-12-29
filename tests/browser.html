@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Envelope editor smoke test</title>
+<pre id="result">Loading editor…</pre>
+<iframe width="1024" height="700"></iframe>
+<script>
+const result = document.querySelector('#result')
+function check(condition, message) {
+  if (!condition) throw new Error(message)
+}
+document.querySelector('iframe').onload = event => {
+  try {
+    const page = event.target.contentDocument
+    const fields = page.querySelector('form').elements
+    const button = page.querySelector('#download')
+    function update(input, value) {
+      if (input.type === 'checkbox') input.checked = value
+      else input.value = value
+      input.dispatchEvent(new Event('input',{bubbles:true}))
+    }
+    function checkViews() {
+      check(page.querySelector('#preview path[stroke="red"]'), 'Missing SVG outline')
+      const panels = page.querySelectorAll('#stage svg[fill]')
+      check(panels.length === (fields.tabs.checked ? 13 : 9), 'Missing 3D panels')
+      for (const panel of panels) {
+        const bounds = panel.firstElementChild.getBBox()
+        const view = panel.viewBox.baseVal
+        check(view.x <= bounds.x && view.y <= bounds.y &&
+          view.x + view.width >= bounds.x + bounds.width &&
+          view.y + view.height >= bounds.y + bounds.height, 'Panel exceeds its SVG viewport')
+      }
+    }
+    checkViews()
+    update(fields.w,20)
+    checkViews()
+    check(button.disabled && !page.querySelector('#repair').hidden, 'Expected overlap warning')
+    page.querySelector('#repair').click()
+    check(!button.disabled && fields.horizontal.value === '0', 'Overlap repair failed')
+    update(fields.inset,'')
+    check(button.disabled, 'Empty inset accepted with tabs')
+    update(fields.tabs,false)
+    checkViews()
+    check(!button.disabled, 'Inactive tab settings blocked export')
+    result.textContent = 'PASS'
+  } catch (error) {
+    result.textContent = 'FAIL: ' + error.message
+  }
+}
+document.querySelector("iframe").src = "../index.html"
+</script>
