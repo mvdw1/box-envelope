@@ -3,12 +3,12 @@ const wedgeFlapPath = typeof module === 'undefined' ? roundedFlap : require('./e
 // Develop the wedge face by face. Each child starts with its hinge, followed
 // by the free corners. Its points also drive the folded browser preview.
 function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
-                      overlap = 10,endDepth = 24,wedgeRounding = 12,tabs = true,tabSize = 10,includeFolds = true}) {
+                      overlap = 10,sideLengths,endDepth = 24,wedgeRounding = 12,tabs = true,tabSize = 10,includeFolds = true}) {
   const values = [longA,longB,baseWidth,baseHeight,tipWidth]
   if (!values.every(Number.isFinite) || Math.min(...values) < 0.1 || Math.max(...values) > 5000) {
     throw new RangeError('Enter both long edges, both widths and the base height between 0.1 and 5000 mm.')
   }
-  if (!Number.isFinite(overlap) || overlap < 0 || overlap >= Math.min(baseWidth,tipWidth)) {
+  if (!sideLengths && (!Number.isFinite(overlap) || overlap < 0 || overlap >= Math.min(baseWidth,tipWidth))) {
     throw new RangeError('Overlap must be at least zero and smaller than both widths. Check Advanced.')
   }
   if (tabs && (!Number.isFinite(tabSize) || tabSize < 0.1 || tabSize*2 > baseWidth)) {
@@ -20,6 +20,17 @@ function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
   const H = baseHeight
   const W = baseWidth
   const delta = (tipWidth-W)/2
+  // Lengths are measured across face B at its wide base. Following half
+  // the change in width keeps the gap or overlap constant along the seam.
+  const reaches = sideLengths || {left:(W+overlap)/2, right:(W+overlap)/2}
+  const minReach = Math.max(0,-delta)
+  const maxReach = Math.min(W,W+delta)
+  for (const [label,reach] of [['Left',reaches.left],['Right',reaches.right]]) {
+    if (!Number.isFinite(reach) || reach <= minReach || reach > maxReach) {
+      throw new RangeError(`${label} flap length must be greater than ${+minReach.toFixed(3)} and at most ${+maxReach.toFixed(3)} mm to fit both ends. Check Advanced.`)
+    }
+  }
+  const seam = reaches.left + reaches.right - W
   if (Math.abs(delta) >= Math.min(longA,longB)) {
     throw new RangeError('The width change is too large for the long edges. Move the tip width closer to the base width.')
   }
@@ -115,11 +126,11 @@ function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
     const dy = delta-y
     const vx = (-b*dy-delta*dx)/(longB*longB)
     const vy = (b*dx-delta*dy)/(longB*longB)
-    function extend([u,v],width) {
-      const reach = (width+overlap)/2
+    const length = sign < 0 ? reaches.left : reaches.right
+    function extend([u,v],reach) {
       return [u+vx*reach,v+sign*vy*reach]
     }
-    attach(wall,[corner,tip,extend(tip,tipWidth),extend(corner,W)],'#f2c583',
+    attach(wall,[corner,tip,extend(tip,length+delta),extend(corner,length)],'#f2c583',
       [a-projection,sign*delta,-rise],[-projection,0,-rise],[0,-sign,0],sign<0 ? 2 : 3)
   }
 
@@ -160,7 +171,7 @@ function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
     }
     for (const other of panels.slice(0,index)) {
       if (!separated(points,other.points) && !separated(other.points,points)) {
-        throw new RangeError('The unfolded panels intersect. Reduce the overlap or taper, or turn off corner tabs.')
+        throw new RangeError('The unfolded panels intersect. Shorten the flaps or reduce the taper, or turn off corner tabs.')
       }
     }
     if (index) hinges.push('M'+points[0]+' L'+points[1])
@@ -191,7 +202,7 @@ function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
   const folds = includeFolds ? `<path stroke="green" d="${hinges.join(' ')}"/>` : ''
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="${left} ${low} ${width} ${height}" fill="none" stroke-width="0.2">
     ${folds}<path stroke="red" d="${outline(path)}"/></svg>`
-  return {svg, width, height, folds, corrections:[], panels, outline, a, rise, left, low}
+  return {svg, width, height, folds, seam, corrections:[], panels, outline, a, rise, left, low}
 }
 
 if (typeof module !== 'undefined') module.exports = {createWedge}

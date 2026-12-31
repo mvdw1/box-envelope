@@ -133,3 +133,26 @@ test('impossible triangles, unusable widths, overlap and oversized tabs give act
     [{longB:90,baseHeight:181,tipWidth:15},/intersect/]
   ]) assert.throws(()=>createWedge({...example,...change}),message)
 })
+
+test('independent long flaps keep their overlap or gap on a tapered wedge',()=>{
+  const original = createWedge(example)
+  const symmetric = createWedge({...example,sideLengths:{left:67,right:67}})
+  assert.equal(symmetric.svg,original.svg)
+  for (const [left,right] of [[35,99],[46,78],[40,60]]) {
+    const {panels,seam} = createWedge({...example,tipWidth:86,sideLengths:{left,right}})
+    const lids = []
+    for (const [index,panel] of panels.entries()) {
+      if (panel.phase<2 || !index) continue
+      const points = panel.points.map(p=>folded(panels,index,[...p,0]))
+      const reach = panel.phase===2 ? left : right
+      near(distance(points[0],points[3]),reach)
+      near(distance(points[1],points[2]),reach-19)
+      lids.push(points)
+    }
+    near(seam,left+right-124)
+    for (const j of [2,3]) near(lids[0][j][1]-lids[1][j][1],seam)
+  }
+  for (const left of [NaN,0,19,106]) {
+    assert.throws(()=>createWedge({...example,tipWidth:86,sideLengths:{left,right:65}}),/Left flap/)
+  }
+})

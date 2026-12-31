@@ -31,6 +31,8 @@ Choose **Wedge** for a box with a rectangular base and a thin edge at the tip. U
 
 The [180 / 180 / 124 / 44 mm example](examples/wedge-180-180-124-44.svg) needs **272 × 341.34 mm** before margins. Lay the box on face A in the middle of the sheet. Fold the small corner tabs inward, raise the base and triangular sides, tuck the short base and tip flaps in and close the orange flaps over face B. They fold along the long edges and meet down the length of the box with 10 mm of overlap by default.
 
+Enable **Advanced → Set side flap lengths** to set the two long flaps independently. Each length is measured across face B from the fold to the free edge at the base. On a 124 mm wide box, two 67 mm flaps overlap by 10 mm. A 40 mm flap and an 84 mm flap meet off-centre. Shorter totals leave a gap. On a tapered wrapper, each flap changes by half the width difference at the tip, keeping the seam consistent. Turning the option off restores the original overlap setting.
+
 Under **Advanced**, adjust overlap, corner tab size, flap rounding and end flap depth, or enable **Different tip width** for a centered taper. The entered long edges are the actual measured edges, including any sideways slope. The short flaps reach 24 mm onto face B by default. Set their depth to zero to omit them independently of the triangular corner tabs. Rounding trims the outer corners of the four closing flaps while leaving the hinge ends sharp. The tip is a straight line of positive width. The editor checks whether the triangle is possible, the flaps fit, the tabs clear the edges and the flattened panels intersect. The model assumes negligible paper thickness. Try a paper mock-up before cutting expensive stock.
 
 ## Laser cutting
