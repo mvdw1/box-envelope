@@ -104,6 +104,9 @@ footer a{color:#146855}
 <summary>Advanced</summary>
 <div id="wedge-options" hidden>
 <label>Flap overlap (mm)<input name="overlap" type="number" value="10"></label>
+<label>Base / tip flap depth (mm)<input name="endDepth" type="number" value="24"></label>
+<label>Flap rounding (mm)<input name="wedgeRounding" type="number" value="12"></label>
+<small>Set depth to 0 to omit both short flaps. Rounding trims each free corner by at most half the shorter edge.</small>
 <label>Tab size (mm)<input name="tabSize" type="number" value="10"></label>
 <label>Different tip width<input name="taper" type="checkbox"></label>
 <label>Tip width (mm)<input name="tipWidth" type="number" value="100"></label>
@@ -171,7 +174,7 @@ const sheet = document.querySelector('#sheet')
 const warning = document.querySelector('#warning')
 const limits = {
   longA:[1,400], longB:[1,400], baseWidth:[1,400], baseHeight:[1,150],
-  tipWidth:[1,400], overlap:[0,50], tabSize:[1,40],
+  tipWidth:[1,400], overlap:[0,50], endDepth:[0,60], wedgeRounding:[0,50], tabSize:[1,40],
   w:[1,400], h:[1,400], d:[1,150], vertical:[-97,98], horizontal:[-123,124],
   setback:[0,30], shoulderHeight:[0,50], rounding:[0,50], angle:[1,89], tabWidth:[1,40], inset:[0.1,10]
 }
@@ -252,7 +255,7 @@ stage.onpointermove = event => {
 }
 new ResizeObserver(orient).observe(stage)
 
-function buildModel({w,h,d,width,height,tabs,tabWidth,inset,flap,panels,a,rise,left,low}) {
+function buildModel({w,h,d,width,height,tabs,tabWidth,inset,flap,panels,outline,a,rise,left,low}) {
   function group(parent, transform) {
     const node = document.createElement('div')
     node.style.transform = transform
@@ -295,7 +298,7 @@ function buildModel({w,h,d,width,height,tabs,tabWidth,inset,flap,panels,a,rise,l
     for (const {points,parent,color} of panels) {
       const node = group(nodes[parent] || net,'')
       nodes.push(node)
-      panel(node,'M'+points.join(' L'),color)
+      panel(node,outline(points),color)
       // Give each rotated panel its own viewport so its painted bounds
       // participate in depth sorting even when it extends past the origin.
       const svg = node.lastElementChild

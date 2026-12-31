@@ -24,21 +24,24 @@ function folded(panels,index,point) {
   return folded(panels,parent,[x+dx*run-dy*rotated,y+dy*run+dx*rotated,offset*sin+Z*cos])
 }
 
-test('180 × 180 edges, 124 wide, 44 high: one perimeter, eight hinges and compact layout',()=>{
+test('180 × 180 edges, 124 wide, 44 high: one perimeter, nine hinges and compact layout',()=>{
   const {svg,panels,width,height} = createWedge(example)
   const file = require("node:fs").readFileSync(__dirname + "/../examples/wedge-180-180-124-44.svg","utf8")
   assert.equal(svg,file.trim())
-  assert.equal(panels.length,9)
+  assert.equal(panels.length,10)
   assert.equal((svg.match(/stroke="red"/g)||[]).length,1)
-  assert.equal(svg.match(/stroke="green" d="([^"]+)"/)[1].split('M').length-1,8)
-  const cut = svg.match(/stroke="red" d="M([^"]+) Z"/)[1].split(' L').map(pair=>pair.split(',').map(Number))
-  assert.equal(cut.length,18)
-  assert.equal(new Set(cut.map(String)).size,18)
+  assert.equal(svg.match(/stroke="green" d="([^"]+)"/)[1].split('M').length-1,9)
+  const outline = svg.match(/stroke="red" d="M([^"]+) Z"/)[1]
+  assert.equal((outline.match(/Q/g)||[]).length,8)
+  const cut = outline.split(/[ LQ]+/).map(pair=>pair.split(',').map(Number))
+  assert.ok(cut.flat().every(Number.isFinite))
+  near(width,272)
+  near(height,341.33678608)
   for(const [axis,size] of [width,height].entries()) {
     const values = cut.map(p=>p[axis])
     near(Math.max(...values)-Math.min(...values),size)
   }
-  assert.ok(width<251 && height<342)
+  assert.ok(width<297 && height<420)
 })
 
 test('folded end corners coincide and flaps overlap on face B from base to tip',()=>{
@@ -73,17 +76,55 @@ test('folded end corners coincide and flaps overlap on face B from base to tip',
   }
 })
 
+test('short flaps fold onto face B, following the taper at both ends',()=>{
+  for (const change of [{},{longB:165,tipWidth:86},{longA:170,tipWidth:160}]) {
+    const settings = {...example,...change,endDepth:24}
+    const {panels,a,rise} = createWedge(settings)
+    const highX = (a*a+settings.baseHeight**2-settings.longB**2+(((settings.tipWidth??124)-124)/2)**2)/(2*a)
+    const centreRun = Math.sqrt(settings.longB**2-(((settings.tipWidth??124)-124)/2)**2)
+    const ends = panels.filter(panel=>panel.phase===1)
+    assert.equal(ends.length,2)
+    for (const end of ends) {
+      const index = panels.indexOf(end)
+      const points = end.points.map(p=>folded(panels,index,[...p,0]))
+      for (const j of [2,3]) {
+        const [x,y,z] = points[j]
+        const fraction = end.parent ? 24/centreRun : 1-24/centreRun
+        near(z,(1-fraction)*rise)
+        near(x,highX+(a-highX)*fraction)
+        const localWidth = 124+((settings.tipWidth??124)-124)*fraction
+        assert.ok(Math.abs(y)<=localWidth/2+1e-6)
+      }
+    }
+  }
+})
+
+test('rounding is confined to the free corners and can be switched off',()=>{
+  const rounded = createWedge({...example,wedgeRounding:100})
+  const square = createWedge({...example,wedgeRounding:0,endDepth:0})
+  assert.equal(rounded.folds.split('M').length-1,9)
+  assert.equal(square.panels.length,8)
+  assert.doesNotMatch(square.svg,/Q/)
+  for (const panel of rounded.panels) {
+    const d = rounded.outline(panel.points)
+    assert.equal((d.match(/Q/g)||[]).length,panel.phase>=1 ? 2 : 0)
+    assert.ok(d.startsWith('M'+panel.points[0]+' L '+panel.points[1]+' '))
+    assert.doesNotMatch(d,/NaN|Infinity/)
+  }
+})
+
 test('optional tabs and fold lines can be omitted independently',()=>{
   const plain = createWedge({...example,tabs:false,tabSize:NaN})
-  assert.equal(plain.panels.length,6)
-  assert.equal(plain.svg.match(/stroke="green" d="([^"]+)"/)[1].split('M').length-1,5)
+  assert.equal(plain.panels.length,8)
+  assert.equal(plain.svg.match(/stroke="green" d="([^"]+)"/)[1].split('M').length-1,7)
   const cutOnly = createWedge({...example,includeFolds:false})
   assert.doesNotMatch(cutOnly.svg,/green/)
-  assert.equal(cutOnly.panels.length,9)
+  assert.equal(cutOnly.panels.length,10)
 })
 
 test('impossible triangles, unusable widths, overlap and oversized tabs give actionable errors',()=>{
   for (const [change,message] of [
+    [{endDepth:-1},/depth/], [{endDepth:91},/too deep/], [{wedgeRounding:NaN},/rounding/],
     [{longA:NaN},/long edges/], [{baseHeight:0},/height/],
     [{longA:136},/cannot form/], [{baseHeight:360},/cannot form/],
     [{tipWidth:0},/width/], [{tipWidth:500},/width change/],

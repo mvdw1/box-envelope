@@ -1,4 +1,4 @@
-function roundedFlap(points, trim) {
+function roundedFlap(points, trim, roundedCorners) {
   function towards(point, neighbor, distance) {
     const dx = neighbor[0] - point[0]
     const dy = neighbor[1] - point[1]
@@ -9,6 +9,10 @@ function roundedFlap(points, trim) {
   const commands = []
   for (let i = 1; i < points.length - 1; i++) {
     const corner = points[i]
+    if (roundedCorners && !roundedCorners.has(corner)) {
+      commands.push('L', corner)
+      continue
+    }
     const before = points[i-1]
     const after = points[i+1]
     const length = p => Math.hypot(p[0]-corner[0], p[1]-corner[1])
@@ -95,4 +99,4 @@ function createEnvelope(settings) {
   return {svg, width, height, folds, corrections, flap, top, side}
 }
 
-if (typeof module !== 'undefined') module.exports = {createEnvelope}
+if (typeof module !== 'undefined') module.exports = {createEnvelope, roundedFlap}

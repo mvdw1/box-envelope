@@ -1,7 +1,9 @@
+const wedgeFlapPath = typeof module === 'undefined' ? roundedFlap : require('./envelope.js').roundedFlap
+
 // Develop the wedge face by face. Each child starts with its hinge, followed
 // by the free corners. Its points also drive the folded browser preview.
 function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
-                      overlap = 10,tabs = true,tabSize = 10,includeFolds = true}) {
+                      overlap = 10,endDepth = 24,wedgeRounding = 12,tabs = true,tabSize = 10,includeFolds = true}) {
   const values = [longA,longB,baseWidth,baseHeight,tipWidth]
   if (!values.every(Number.isFinite) || Math.min(...values) < 0.1 || Math.max(...values) > 5000) {
     throw new RangeError('Enter both long edges, both widths and the base height between 0.1 and 5000 mm.')
@@ -11,6 +13,9 @@ function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
   }
   if (tabs && (!Number.isFinite(tabSize) || tabSize < 0.1 || tabSize*2 > baseWidth)) {
     throw new RangeError('Tab size must be at least 0.1 mm and at most half the base width.')
+  }
+  if (![endDepth,wedgeRounding].every(Number.isFinite) || Math.min(endDepth,wedgeRounding)<0) {
+    throw new RangeError('End flap depth and corner rounding must be nonnegative. Check Advanced.')
   }
   const H = baseHeight
   const W = baseWidth
@@ -22,6 +27,9 @@ function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
   // Remove it before solving the centreline triangle.
   const a = Math.sqrt(longA**2-delta**2)
   const b = Math.sqrt(longB**2-delta**2)
+  if (2*endDepth > b) {
+    throw new RangeError(`End flaps are too deep. Set their depth to at most ${Math.floor(b*50)/100} mm in Advanced.`)
+  }
   const min = Math.abs(a-b)
   const max = a+b
   if (H <= min || H >= max) {
@@ -74,12 +82,25 @@ function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
       attach(spine,[base[i*3],back[3-i],[-H+topTrim,y],[-bottomTrim,y]],
         '#599a8c',[projection,0,rise],[0,-sign,0],[1,0,0],-1)
     }
-    const trim = Math.max(Math.min(tabSize*0.4, W/4), -delta*tabSize/b)
-    if (W-2*trim < 0.1) {
-      throw new RangeError('The closing tab is too wide for the taper. Reduce the tab size or widen the tip.')
+  }
+
+  // Both dust flaps tuck onto face B. At the thin end the hinge turns
+  // almost 180 degrees, while the other flap follows the base panel.
+  if (endDepth) {
+    const back = panels[spine].points
+    function endWidth(width, shrink) {
+      const trim = Math.max(Math.min(endDepth*0.55,width/4), shrink*endDepth/b)
+      if (width-2*trim < 0.1) {
+        throw new RangeError('End flap too wide for this taper. Reduce the end flap depth in Advanced.')
+      }
+      return width/2-trim
     }
-    attach(spine,[back[3],back[2],[-H-tabSize,W/2-trim],[-H-tabSize,-W/2+trim]],
+    const wide = endWidth(W,-delta)
+    const thin = endWidth(tipWidth,delta)
+    attach(spine,[back[3],back[2],[-H-endDepth,wide],[-H-endDepth,-wide]],
       '#a4d5c6',[0,1,0],[-projection,0,-rise],[a-projection,0,-rise],1)
+    attach(0,[base[1],base[2],[a+endDepth,thin],[a+endDepth,-thin]],
+      '#a4d5c6',[0,1,0],[-1,0,0],[projection-a,0,rise],1)
   }
 
   for (const sign of [-1,1]) {
@@ -120,6 +141,18 @@ function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
     const edges = neighbors.get(p)
     if (!edges.delete(q)) edges.add(q)
   }
+  // The cut path and preview share the very same corner references.
+  // Never trim a hinge endpoint, even where several panels meet.
+  const rounded = new Set()
+  for (const {points,phase} of panels) {
+    if (phase >= 1) {
+      rounded.add(points[2])
+      rounded.add(points[3])
+    }
+  }
+  function outline(points) {
+    return 'M'+points[0]+' '+wedgeFlapPath([...points,points[0]],wedgeRounding,rounded)+' Z'
+  }
   const hinges = []
   for (const [index,{points,angle}] of panels.entries()) {
     if (!points.flat().every(Number.isFinite) || (index && !Number.isFinite(angle))) {
@@ -157,8 +190,8 @@ function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
   const height = Math.max(...ys)-low
   const folds = includeFolds ? `<path stroke="green" d="${hinges.join(' ')}"/>` : ''
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="${left} ${low} ${width} ${height}" fill="none" stroke-width="0.2">
-    ${folds}<path stroke="red" d="M${path.join(' L')} Z"/></svg>`
-  return {svg, width, height, folds, corrections:[], panels, a, rise, left, low}
+    ${folds}<path stroke="red" d="${outline(path)}"/></svg>`
+  return {svg, width, height, folds, corrections:[], panels, outline, a, rise, left, low}
 }
 
 if (typeof module !== 'undefined') module.exports = {createWedge}
