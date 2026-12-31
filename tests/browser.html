@@ -41,6 +41,35 @@ document.querySelector('iframe').onload = event => {
     update(fields.tabs,false)
     checkViews()
     check(!button.disabled, 'Inactive tab settings blocked export')
+    page.querySelector('[value=wedge]').click()
+    update(fields.wedgeTabs,true)
+    checkViews()
+    check(!button.disabled && page.querySelector('#sheet').textContent.includes('251 × 342'), 'Default wedge size')
+    const hinge = page.querySelector('#stage div[style*="rotate3d"]')
+    check(hinge, 'Missing wedge hinge')
+    const fold = page.querySelector('#fold')
+    const initial = hinge.style.transform
+    update(fold,0)
+    check(hinge.style.transform !== initial, 'Wedge folding failed')
+    update(fold,100)
+    const lids = page.querySelectorAll('#stage svg[fill="#f2c583"]')
+    check(lids.length === 2, 'Expected two long flaps')
+    for (const lid of lids) {
+      const turn = lid.parentElement.style.transform.match(/rotate3d\(.*?,\s*(-?[0-9.]+)deg\)/)
+      check(turn && Math.abs(Number(turn[1])) === 90, 'One of the long flaps did not finish folding')
+    }
+    update(fields.longB,120)
+    check(button.disabled && page.querySelector('#warning').textContent.includes('Base height'), 'Impossible wedge accepted')
+    update(fields.longB,180)
+    update(fields.taper,true)
+    update(fields.tipWidth,80)
+    checkViews()
+    check(!button.disabled, 'Valid tapered wedge rejected')
+    update(fields.folds,false)
+    check(!page.querySelector('#preview path[stroke="green"]'), 'Fold lines still present')
+    page.querySelector('[value=box]').click()
+    checkViews()
+    check(fields.w.value === '20', 'Box settings lost on shape change')
     result.textContent = 'PASS'
   } catch (error) {
     result.textContent = 'FAIL: ' + error.message

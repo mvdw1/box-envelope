@@ -1,10 +1,10 @@
 # Box envelope
 
-Create a paper wrapper for a rectangular box and export a full-size SVG for laser cutting.
+Create a paper wrapper for a rectangular box or a wedge and export a full-size SVG for laser cutting.
 
 ## Browser editor
 
-Keep [index.html](index.html) and [envelope.js](envelope.js) together. Open index.html locally or serve both files from the same directory. The editor runs entirely in the browser.
+Keep [index.html](index.html), [envelope.js](envelope.js) and [wedge.js](wedge.js) together. Open index.html locally or serve all three files from the same directory. The editor runs entirely in the browser.
 
 1. Enter the inside width, height and depth in millimeters, including clearance. For example, use 124 × 98 × 22 mm for a 122 × 96 × 20 mm box with 2 mm added to each dimension.
 2. Choose whether to include corner tabs. Expand **Advanced** to adjust overlap, rounding, flap angle and tab dimensions. Negative overlap leaves a gap.
@@ -24,6 +24,14 @@ The photos show the same wrapper from both sides. Fold the walls up along the gr
 | ![A card game box beside the tree-patterned cutout](examples/card-game-box/flat.jpg) | ![Raised walls and corner tabs with the plain side facing up](examples/card-game-box/folds.jpg) |
 | **Folding the flaps** | **Sealed wrapper** |
 | ![Two patterned flaps folded over the box](examples/card-game-box/box.jpg) | ![Finished wrapper closed with a small sticker](examples/card-game-box/wrapped.jpg) |
+
+## Wedge wrapper
+
+Choose **Wedge** for a box with a rectangular base and a thin edge at the tip. Use millimeters and include clearance for the paper. A and B run along the same triangular side, from opposite corners of the tall base to the same tip. Width is the distance across the box. Base height is the third edge of the triangle.
+
+The [180 / 180 / 124 / 44 mm example](examples/wedge-180-180-124-44.svg) needs **250.25 × 341.34 mm** before margins. Lay the box on face A in the middle of the sheet. Fold the small corner tabs inward, raise the base and triangular sides, tuck the base lip in and close the orange flaps over face B. They fold along the long edges and meet down the length of the box with 10 mm of overlap by default.
+
+Under **Advanced**, adjust the overlap and tab size, or enable **Different tip width** for a centered taper. The entered long edges are the actual measured edges, including any sideways slope. The tip is a straight line of positive width. The editor checks whether the triangle is possible, the flaps fit, the tabs clear the edges and the flattened panels intersect. The model assumes negligible paper thickness. Try a paper mock-up before cutting expensive stock.
 
 ## Laser cutting
 
@@ -47,7 +55,7 @@ python3 box-envelope.py 124 98 22 1 box-124_98_22_with_tabs.svg
 
 ## Testing
 
-Run `node --test tests/envelope.test.js` with Node.js 20 or newer to check the geometry and compare the SVG output with the examples. No npm packages are required.
+Run `node --test tests/*.test.js` with Node.js 20 or newer to check the geometry and compare the SVG output with the examples. No npm packages are required.
 
 To check browser interactions, run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and open [the browser test](http://127.0.0.1:8000/tests/browser.html). It should display **PASS** above the editor.
 
