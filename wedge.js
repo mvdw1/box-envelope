@@ -3,7 +3,8 @@ const wedgeFlapPath = typeof module === 'undefined' ? roundedFlap : require('./e
 // Develop the wedge face by face. Each child starts with its hinge, followed
 // by the free corners. Its points also drive the folded browser preview.
 function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
-                      overlap = 10,sideLengths,endDepth = 24,wedgeRounding = 12,tabs = true,tabSize = 10,includeFolds = true}) {
+                      overlap = 10,sideLengths,baseSetback = 15,tipSetback = 15,
+                      endDepth = 24,wedgeRounding = 12,tabs = true,tabSize = 10,includeFolds = true}) {
   const values = [longA,longB,baseWidth,baseHeight,tipWidth]
   if (!values.every(Number.isFinite) || Math.min(...values) < 0.1 || Math.max(...values) > 5000) {
     throw new RangeError('Enter both long edges, both widths and the base height between 0.1 and 5000 mm.')
@@ -38,6 +39,10 @@ function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
   // Remove it before solving the centreline triangle.
   const a = Math.sqrt(longA**2-delta**2)
   const b = Math.sqrt(longB**2-delta**2)
+  if (![baseSetback,tipSetback].every(Number.isFinite) || Math.min(baseSetback,tipSetback) < 0 ||
+      baseSetback + tipSetback >= b) {
+    throw new RangeError(`Side flap setbacks must be nonnegative and total less than ${+b.toFixed(3)} mm. Reduce them in Advanced.`)
+  }
   if (2*endDepth > b) {
     throw new RangeError(`End flaps are too deep. Set their depth to at most ${Math.floor(b*50)/100} mm in Advanced.`)
   }
@@ -127,10 +132,15 @@ function createWedge({longA,longB,baseWidth,baseHeight,tipWidth = baseWidth,
     const vx = (-b*dy-delta*dx)/(longB*longB)
     const vy = (b*dx-delta*dy)/(longB*longB)
     const length = sign < 0 ? reaches.left : reaches.right
-    function extend([u,v],reach) {
-      return [u+vx*reach,v+sign*vy*reach]
+    // Slide each free corner along the seam, keeping the whole hinge.
+    // Interpolate the taper too, so unequal flaps still meet on the same line.
+    function freeCorner(fraction) {
+      const reach = length + delta*fraction
+      return [x+dx*fraction+vx*reach, sign*(W/2+y+dy*fraction+vy*reach)]
     }
-    attach(wall,[corner,tip,extend(tip,length+delta),extend(corner,length)],'#f2c583',
+    const atBase = freeCorner(baseSetback/b)
+    const atTip = freeCorner(1-tipSetback/b)
+    attach(wall,[corner,tip,atTip,atBase],'#f2c583',
       [a-projection,sign*delta,-rise],[-projection,0,-rise],[0,-sign,0],sign<0 ? 2 : 3)
   }
 

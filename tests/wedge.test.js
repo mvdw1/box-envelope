@@ -36,7 +36,7 @@ test('180 × 180 edges, 124 wide, 44 high: one perimeter, nine hinges and compac
   const cut = outline.split(/[ LQ]+/).map(pair=>pair.split(',').map(Number))
   assert.ok(cut.flat().every(Number.isFinite))
   near(width,272)
-  near(height,341.33678608)
+  near(height,334.05843251)
   for(const [axis,size] of [width,height].entries()) {
     const values = cut.map(p=>p[axis])
     near(Math.max(...values)-Math.min(...values),size)
@@ -46,7 +46,7 @@ test('180 × 180 edges, 124 wide, 44 high: one perimeter, nine hinges and compac
 
 test('folded end corners coincide and flaps overlap on face B from base to tip',()=>{
   for (const change of [{},{longB:165,tipWidth:86},{longA:170,tipWidth:160},{tabs:false,overlap:0}]) {
-    const options = {...example,...change}
+    const options = {...example,baseSetback:0,tipSetback:0,...change}
     const {panels,a,rise} = createWedge(options)
     const {longA,longB,baseWidth,baseHeight,tipWidth=baseWidth,overlap} = options
     const spine = panels[1]
@@ -130,7 +130,7 @@ test('impossible triangles, unusable widths, overlap and oversized tabs give act
     [{tipWidth:0},/width/], [{tipWidth:500},/width change/],
     [{overlap:-1},/overlap/i], [{tipWidth:10},/overlap/i],
     [{tabSize:65},/Tab size/], [{tabSize:44},/tabs/],
-    [{longB:90,baseHeight:181,tipWidth:15},/intersect/]
+    [{longB:90,baseHeight:181,tipWidth:15,baseSetback:0,tipSetback:0},/intersect/]
   ]) assert.throws(()=>createWedge({...example,...change}),message)
 })
 
@@ -139,7 +139,7 @@ test('independent long flaps keep their overlap or gap on a tapered wedge',()=>{
   const symmetric = createWedge({...example,sideLengths:{left:67,right:67}})
   assert.equal(symmetric.svg,original.svg)
   for (const [left,right] of [[35,99],[46,78],[40,60]]) {
-    const {panels,seam} = createWedge({...example,tipWidth:86,sideLengths:{left,right}})
+    const {panels,seam} = createWedge({...example,baseSetback:0,tipSetback:0,tipWidth:86,sideLengths:{left,right}})
     const lids = []
     for (const [index,panel] of panels.entries()) {
       if (panel.phase<2 || !index) continue
@@ -154,5 +154,32 @@ test('independent long flaps keep their overlap or gap on a tapered wedge',()=>{
   }
   for (const left of [NaN,0,19,106]) {
     assert.throws(()=>createWedge({...example,tipWidth:86,sideLengths:{left,right:65}}),/Left flap/)
+  }
+})
+
+test('side setbacks shorten only the free edges, keeping the folded seam parallel to the centreline',()=>{
+  for (const tipWidth of [124,86,160]) {
+    const settings = {...example,tipWidth,baseSetback:9,tipSetback:18,sideLengths:{left:60,right:74}}
+    const {panels,a,rise,seam} = createWedge(settings)
+    const run = Math.sqrt(settings.longB**2-((tipWidth-settings.baseWidth)/2)**2)
+    const flaps = []
+    for (const [i,panel] of panels.entries()) {
+      if (!(panel.phase>=2)) continue
+      const points = panel.points.map(p=>folded(panels,i,[...p,0]))
+      near(distance(points[0],points[1]),settings.longB)
+      near(distance(points[2],points[3]),run-9-18)
+      near(points[2][2],rise*18/run)
+      near(points[3][2],rise*(1-9/run))
+      assert.ok(points[2][0]<a)
+      flaps.push(points)
+    }
+    for (const j of [2,3]) near(flaps[0][j][1]-flaps[1][j][1],seam)
+  }
+})
+
+test('setbacks leave space for the seam and reject invalid inputs',()=>{
+  for (const change of [{baseSetback:-1},{tipSetback:NaN},{baseSetback:100,tipSetback:80},
+    {tipWidth:84,baseSetback:90,tipSetback:89}]) {
+    assert.throws(()=>createWedge({...example,...change}),/setback/i)
   }
 })
