@@ -309,15 +309,6 @@ function buildModel({w,h,d,width,height,tabs,tabWidth,inset,flap,panels,outline,
       const node = group(nodes[parent] || net,'')
       nodes.push(node)
       panel(node,outline(points),color)
-      // Give each rotated panel its own viewport so its painted bounds
-      // participate in depth sorting even when it extends past the origin.
-      const svg = node.lastElementChild
-      const {x,y,width,height} = svg.firstElementChild.getBBox()
-      svg.style.left = (x-1)+'px'
-      svg.style.top = (y-1)+'px'
-      svg.setAttribute('width',width+2)
-      svg.setAttribute('height',height+2)
-      svg.setAttribute('viewBox',[x-1,y-1,width+2,height+2].join(' '))
     }
     fold.oninput = () => {
       const progress = fold.value/100

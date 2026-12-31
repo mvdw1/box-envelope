@@ -21,7 +21,10 @@ document.querySelector('iframe').onload = event => {
     function checkViews() {
       check(page.querySelector('#preview path[stroke="red"]'), 'Missing SVG outline')
       const panels = page.querySelectorAll('#stage svg[fill]')
-      check(panels.length === (fields.tabs.checked ? 13 : 9), 'Missing 3D panels')
+      const expected = fields.shape.value === 'wedge'
+        ? 6 + (fields.wedgeTabs.checked ? 2 : 0) + (fields.endDepth.valueAsNumber ? 2 : 0)
+        : (fields.tabs.checked ? 13 : 9)
+      check(panels.length === expected, 'Missing 3D panels')
       for (const panel of panels) {
         const bounds = panel.firstElementChild.getBBox()
         const view = panel.viewBox.baseVal
@@ -42,6 +45,20 @@ document.querySelector('iframe').onload = event => {
     checkViews()
     check(!button.disabled, 'Inactive tab settings blocked export')
     page.querySelector('[value=wedge]').click()
+    const frame = event.target
+    const menu = page.querySelector('form')
+    const views = page.querySelector('section')
+    const advanced = page.querySelector('details')
+    const top = () => page.querySelector('#preview').getBoundingClientRect().top
+    frame.height = 400
+    const start = top()
+    advanced.open = true
+    menu.scrollTop = 100
+    check(menu.scrollTop === 100 && views.scrollTop === 0 && top() === start, 'Menu moved previews')
+    views.scrollTop = 50
+    check(views.scrollTop === 50 && menu.scrollTop === 100, 'Preview scroll moved menu')
+    views.scrollTop = menu.scrollTop = 0
+    frame.height = 700
     update(fields.wedgeTabs,true)
     checkViews()
     check(!button.disabled && page.querySelector('#sheet').textContent.includes('272 × 335'), 'Default wedge size')
