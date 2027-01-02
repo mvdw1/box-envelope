@@ -64,8 +64,8 @@ footer a{color:#146855}
 .fold-key{color:green;border-bottom:2px dashed green}
 .cut-key{color:#b31d24;border-bottom:2px solid red}
 #shape{display:flex;gap:4px;padding:4px;background:#e4f2ec;border-radius:10px;margin-bottom:16px}
-#shape label{margin:0;flex:1;justify-content:center;cursor:pointer;padding:9px;border-radius:7px}
-#shape input{accent-color:#146855;margin-right:6px}
+#shape label{margin:0;flex:1;justify-content:center;cursor:pointer;padding:9px 2px;font-size:14px;border-radius:7px}
+#shape input{accent-color:#146855;margin:0 4px 0 0}
 #shape label:has(:checked){background:white;box-shadow:0 1px 5px #1632;font-weight:600}
 #profile{display:block;width:100%;margin:12px 0;background:#f3f7f5;border-radius:8px}
 #profile text{font:13px system-ui;fill:#183c37}
@@ -77,6 +77,7 @@ footer a{color:#146855}
 <div id="shape" role="radiogroup" aria-label="Box shape">
 <label><input name="shape" type="radio" value="box" checked>Box</label>
 <label><input name="shape" type="radio" value="wedge">Wedge</label>
+<label><input name="shape" type="radio" value="polygon">Polygon</label>
 </div>
 <div id="box-fields">
 <small>Inside dimensions in mm, including clearance</small>
@@ -100,8 +101,20 @@ footer a{color:#146855}
 <label>Base height<input name="baseHeight" type="number" value="44"></label>
 <label>Corner tabs<input name="wedgeTabs" type="checkbox" checked></label>
 </div>
+<div id="polygon-fields" hidden>
+<small>For a regular polygon with equal edges and angles. Measure one bottom edge between adjacent corners and include clearance. All lengths are in mm.</small>
+<label>Sides<input name="sides" type="number" value="6" min="4" max="12" step="1"></label>
+<label>Edge length<input name="edge" type="number" value="70"></label>
+<label>Box height<input name="boxHeight" type="number" value="40"></label>
+<label>Corner tabs<input name="polygonTabs" type="checkbox" checked></label>
+</div>
 <details>
 <summary>Advanced</summary>
+<div id="polygon-options" hidden>
+<label>Reach past centre (mm)<input name="pastCentre" type="number" value="5"></label>
+<label>Flap rounding (mm)<input name="petalRounding" type="number" value="8"></label>
+<small>Each flap extends this far beyond the centre. Opposite flaps overlap by twice that distance.</small>
+</div>
 <div id="wedge-options" hidden>
 <label>Set side flap lengths<input name="customSides" type="checkbox"></label>
 <div id="side-lengths" hidden>
@@ -175,6 +188,8 @@ It comes without warranty. <a href="https://github.com/mvdw1/box-envelope" targe
 </article></section>
 </main>
 <script src="envelope.js"></script>
+<script src="net.js"></script>
+<script src="polygon.js"></script>
 <script src="wedge.js"></script>
 <script>
 const form = document.querySelector('form')
@@ -183,6 +198,7 @@ const download = document.querySelector('#download')
 const sheet = document.querySelector('#sheet')
 const warning = document.querySelector('#warning')
 const limits = {
+  sides:[4,12], edge:[1,200], boxHeight:[1,150], pastCentre:[0,30], petalRounding:[0,50],
   longA:[1,400], longB:[1,400], baseWidth:[1,400], baseHeight:[1,150],
   tipWidth:[1,400], overlap:[0,50], leftReach:[1,124], rightReach:[1,124], baseSetback:[0,60], tipSetback:[0,60], endDepth:[0,60], wedgeRounding:[0,50], tabSize:[1,40],
   w:[1,400], h:[1,400], d:[1,150], vertical:[-97,98], horizontal:[-123,124],
@@ -198,14 +214,14 @@ function syncSliders() {
     const value = form.elements[key].valueAsNumber
     const [min,max] = limits[key]
     if (![value,min,max].every(Number.isFinite)) continue
-    slider.min = Math.min(min,value)
-    slider.max = Math.max(max,value)
+    slider.min = key === 'sides' ? min : Math.min(min,value)
+    slider.max = key === 'sides' ? max : Math.max(max,value)
     slider.value = value
   }
 }
 for (const input of form.querySelectorAll('input[type=number]')) {
   input.required = true
-  input.step = 'any'
+  if (!input.step) input.step = 'any'
   const label = input.parentElement
   const row = document.createElement('div')
   row.className = 'field'
@@ -214,12 +230,12 @@ for (const input of form.querySelectorAll('input[type=number]')) {
   label.htmlFor = input.id
   const slider = document.createElement('input')
   slider.type = 'range'
-  slider.step = '0.1'
+  slider.step = input.step === 'any' ? '0.1' : input.step
   sliders[input.name] = slider
   row.append(label,input,slider)
   slider.setAttribute('aria-label', label.textContent)
   slider.oninput = () => {
-    input.value = Number(slider.value).toFixed(1)
+    input.value = slider.value
   }
 }
 
@@ -240,16 +256,18 @@ function orient() {
   // Keep the orientation key outside the paper, even when viewed edge-on.
   const radians = Math.PI / 180
   const directions = document.querySelector('#directions')
-  const names = form.elements.shape.value === 'wedge' ? ['Right','Tip','Left','Base'] : ['Front','Right','Back','Left']
+  const polygon = form.elements.shape.value === 'polygon'
+  const names = polygon ? Array.from({length:form.elements.sides.valueAsNumber},(_,i)=>String(i+1))
+    : form.elements.shape.value === 'wedge' ? ['Right','Tip','Left','Base'] : ['Front','Right','Back','Left']
   const edges = names.map((name,index) => {
-    const angle = (yaw - index*90)*radians
+    const angle = (yaw + (polygon ? 180 + index*360/names.length : -index*90))*radians
     return {name, x:-Math.sin(angle), depth:Math.cos(angle)*Math.sin(pitch*radians)}
   })
   directions.replaceChildren()
   for (const [index,edge] of edges.sort((a,b)=>a.x-b.x).entries()) {
     const label = document.createElement('span')
     label.className = 'direction'
-    label.style.left = (12.5+25*index)+'%'
+    label.style.left = ((index+0.5)*100/names.length)+'%'
     label.textContent = edge.name
     if (edge.depth > 0.001) label.style.background = '#c9ebdf'
     directions.append(label)
@@ -318,7 +336,7 @@ function buildModel({w,h,d,width,height,tabs,tabWidth,inset,flap,panels,outline,
       panels.forEach(({points,angle,phase},i) => {
         if (!i) return
         const [[x,y],[u,v]] = points
-        // Five start times (phases -1 to 3), each fold lasts two steps.
+        // Staggered starts (phases -1 to 3), each fold lasts two steps.
         const fraction = Math.max(0, Math.min(1, (progress*6-phase-1)/2))
         nodes[i].style.transform = `translate(${x}px,${y}px) rotate3d(${u-x},${v-y},0,${fraction*angle}deg) translate(${-x}px,${-y}px)`
       })
@@ -387,12 +405,14 @@ customSides.oninput = () => {
 function render() {
   invalidOverlaps.length = 0
   repair.hidden = true
-  const wedge = form.elements.shape.value === 'wedge'
-  for (const name of ['fields','options']) {
-    document.querySelector('#box-'+name).hidden = wedge
-    document.querySelector('#wedge-'+name).hidden = !wedge
+  const shape = form.elements.shape.value
+  const wedge = shape === 'wedge'
+  for (const type of ['box','wedge','polygon']) {
+    for (const name of ['fields','options']) {
+      document.querySelector('#'+type+'-'+name).hidden = shape !== type
+    }
   }
-  document.querySelector('#box-tabs').hidden = wedge
+  document.querySelector('#box-tabs').hidden = shape !== 'box'
   sliders.tipWidth.parentElement.hidden = !form.elements.taper.checked
   sliders.tabSize.parentElement.hidden = !form.elements.wedgeTabs.checked
   const seamInfo = document.querySelector('#seam-info')
@@ -419,7 +439,8 @@ function render() {
   try {
     if (wedge && !form.elements.taper.checked) settings.tipWidth = settings.baseWidth
     if (wedge && customSides.checked) settings.sideLengths = {left:settings.leftReach,right:settings.rightReach}
-    envelope = wedge ? createWedge(settings) : createEnvelope(settings)
+    settings.polygonTabs = form.elements.polygonTabs.checked
+    envelope = {box:createEnvelope,wedge:createWedge,polygon:createPolygon}[shape](settings)
   } catch (error) {
     if (!(error instanceof RangeError)) throw error
     warning.textContent = error.message
@@ -432,7 +453,13 @@ function render() {
   preview.innerHTML = svg
   sheet.innerHTML = `<strong>Minimum paper size ≈ ${Math.ceil(width)} × ${Math.ceil(height)} mm</strong><br>Before printer or cutter margins<br>SVG ${+width.toFixed(2)} × ${+height.toFixed(2)} mm · Red cut${folds ? ' · Green fold' : ''}`
   download.disabled = invalidOverlaps.length > 0
-  if (wedge) {
+  if (shape === 'polygon') {
+    const size = settings.sides % 2
+      ? 'Corner to opposite side '+((envelope.acrossCorners+envelope.acrossFlats)/2).toFixed(2)+' mm'
+      : 'Across flats '+envelope.acrossFlats.toFixed(2)+' mm · Across corners '+envelope.acrossCorners.toFixed(2)+' mm'
+    sheet.insertAdjacentHTML('beforeend','<br>'+size)
+    buildModel({...envelope,d:envelope.rise})
+  } else if (wedge) {
     const amount = +envelope.seam.toFixed(3)
     const seam = amount === 0 ? 'Flaps meet edge to edge' : Math.abs(amount)+' mm '+(amount>0 ? 'overlap' : 'gap')
     seamInfo.textContent = seam + ' on face B'
@@ -447,7 +474,8 @@ form.onsubmit = event => event.preventDefault()
 download.onclick = () => {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([preview.innerHTML], {type:'image/svg+xml'}))
-  link.download = form.elements.shape.value === 'wedge' ? 'wedge-envelope.svg' : 'envelope.svg'
+  const shape = form.elements.shape.value
+  link.download = shape === 'box' ? 'envelope.svg' : shape+'-envelope.svg'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }

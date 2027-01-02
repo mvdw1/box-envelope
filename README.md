@@ -1,12 +1,12 @@
 # Box envelope
 
-Create a paper wrapper for a rectangular box or a wedge and export a full-size SVG for laser cutting.
+Create a paper wrapper for a rectangular box, a wedge or a regular polygonal box and export a full-size SVG for laser cutting.
 
 ## Browser editor
 
-Keep [index.html](index.html), [envelope.js](envelope.js) and [wedge.js](wedge.js) together. Open index.html locally or serve all three files from the same directory. The editor runs entirely in the browser.
+Keep [index.html](index.html), [envelope.js](envelope.js), [net.js](net.js), [wedge.js](wedge.js) and [polygon.js](polygon.js) together. Open index.html locally or serve all five files from the same directory. The editor runs entirely in the browser.
 
-1. Enter the inside width, height and depth in millimeters, including clearance. For example, use 124 × 98 × 22 mm for a 122 × 96 × 20 mm box with 2 mm added to each dimension.
+1. Choose **Box**, **Wedge** or **Polygon**. For a rectangular box, enter the inside width, height and depth in millimeters, including clearance. For example, use 124 × 98 × 22 mm for a 122 × 96 × 20 mm box with 2 mm added to each dimension.
 2. Choose whether to include corner tabs. Expand **Advanced** to adjust overlap, rounding, flap angle and tab dimensions. Negative overlap leaves a gap.
 3. Drag the 3D preview to rotate it and use the fold slider to check coverage. The preview approximates folding and ignores paper thickness and collisions.
 4. Check the minimum paper size, allow for machine margins and select **Download SVG**.
@@ -36,6 +36,14 @@ The [180 / 180 / 124 / 44 mm example](examples/wedge-180-180-124-44.svg) needs *
 Enable **Advanced → Set side flap lengths** to set the two long flaps independently. Each length is the nominal reach across face B at the base before setbacks. On a 124 mm wide box, two 67 mm flaps overlap by 10 mm. A 40 mm flap and an 84 mm flap meet off-centre. Shorter totals leave a gap. On a tapered wrapper, each flap changes by half the width difference at the tip, keeping the seam consistent along the straight part of the free edge. Turning the option off restores the original overlap setting.
 
 Under **Advanced**, adjust overlap, corner tab size, flap rounding and end flap depth, or enable **Different tip width** for a centered taper. The entered long edges are the actual measured edges, including any sideways slope. The short flaps reach 24 mm onto face B by default. Set their depth to zero to omit them independently of the triangular corner tabs. Rounding trims the outer corners of the four closing flaps while leaving the hinge ends sharp. The tip is a straight line of positive width. The editor checks whether the triangle is possible, the flaps fit, the tabs clear the edges and the flattened panels intersect. The model assumes negligible paper thickness. Try a paper mock-up before cutting expensive stock.
+
+## Polygon wrapper
+
+Choose **Polygon** for a straight-sided box with a regular base. Set **Sides** to 6 for a [hexagonal chocolate box](examples/polygon-6-70-40.svg) or 8 for an [octagonal box](examples/polygon-8-70-40.svg). Both examples use a 70 mm edge and a 40 mm height. The editor supports 4 to 12 equal sides.
+
+Measure one edge between neighbouring corners and the height from bottom to lid. Include clearance. Check the dimensions below the flat preview against the box. For example, a hexagon with 70 mm edges measures about 121.24 mm between opposite flat sides and 140 mm between opposite corners.
+
+Place the box on the centre panel, raise the walls and tuck each optional tab inside the next wall. Fold the rounded flaps over the lid in sequence and secure the centre with a sticker. Under **Advanced**, adjust the rounding and how far each flap reaches past the centre. The default 5 mm gives 10 mm of overlap between opposite flaps. Try a paper mock-up to check the fit, especially where several layers meet.
 
 ## Laser cutting
 
