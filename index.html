@@ -63,17 +63,66 @@ footer{max-width:460px;margin:0 auto;font-size:14px;line-height:1.5;color:#51696
 footer a{color:#146855}
 .fold-key{color:green;border-bottom:2px dashed green}
 .cut-key{color:#b31d24;border-bottom:2px solid red}
+#shape{display:flex;gap:4px;padding:4px;background:#e4f2ec;border-radius:10px;margin-bottom:16px}
+#shape label{margin:0;flex:1;justify-content:center;cursor:pointer;padding:9px;border-radius:7px}
+#shape input{accent-color:#146855;margin-right:6px}
+#shape label:has(:checked){background:white;box-shadow:0 1px 5px #1632;font-weight:600}
+#profile{display:block;width:100%;margin:12px 0;background:#f3f7f5;border-radius:8px}
+#profile text{font:13px system-ui;fill:#183c37}
+#settings [hidden]{display:none}
 </style>
 <main>
 <form id="settings">
 <h1>Box envelope</h1>
+<div id="shape" role="radiogroup" aria-label="Box shape">
+<label><input name="shape" type="radio" value="box" checked>Box</label>
+<label><input name="shape" type="radio" value="wedge">Wedge</label>
+</div>
+<div id="box-fields">
 <small>Inside dimensions in mm, including clearance</small>
 <label>Width<input name="w" type="number" value="124"></label>
 <label>Height<input name="h" type="number" value="98"></label>
 <label>Depth<input name="d" type="number" value="22"></label>
-<label>Corner tabs<input name="tabs" type="checkbox" checked></label>
+</div>
+<label id="box-tabs">Corner tabs<input name="tabs" type="checkbox" checked></label>
+<div id="wedge-fields" hidden>
+<small>Inside dimensions in mm, including clearance. Measure from each base corner to the thin end along the same side.</small>
+<svg id="profile" viewBox="0 0 270 112" aria-label="Side view: A and B run from the tall base to the thin tip. Width runs into the page.">
+<path d="M56 42 L234 81 L56 81 Z" fill="#c6e2d9" stroke="#146855" stroke-width="1.5"/>
+<path d="M56 42 L84 22 L262 61 L234 81 Z" fill="#f2cd96" stroke="#146855"/>
+<path d="M56 81 L84 61 L262 61 M84 61 V22" fill="none" stroke="#146855" stroke-dasharray="3 3"/>
+<text x="145" y="58">A</text><text x="138" y="98">B</text>
+<text x="5" y="65">Height</text><text x="23" y="29">Width</text><text x="232" y="99">Tip</text>
+</svg>
+<label>Long edge A<input name="longA" type="number" value="180"></label>
+<label>Long edge B<input name="longB" type="number" value="180"></label>
+<label>Base width<input name="baseWidth" type="number" value="124"></label>
+<label>Base height<input name="baseHeight" type="number" value="44"></label>
+<label>Corner tabs<input name="wedgeTabs" type="checkbox" checked></label>
+</div>
 <details>
 <summary>Advanced</summary>
+<div id="wedge-options" hidden>
+<label>Set side flap lengths<input name="customSides" type="checkbox"></label>
+<div id="side-lengths" hidden>
+<label>Left flap (mm)<input name="leftReach" type="number" value="67"></label>
+<label>Right flap (mm)<input name="rightReach" type="number" value="67"></label>
+<small>Measured across face B at the base. Each tip follows half the width change.</small>
+</div>
+<small id="seam-info"></small>
+<label>Flap overlap (mm)<input name="overlap" type="number" value="10"></label>
+<label>Base setback (mm)<input name="baseSetback" type="number" value="15"></label>
+<label>Tip setback (mm)<input name="tipSetback" type="number" value="15"></label>
+<small>Shorten the free edges of both long flaps to expose the end tabs. Set both to 0 for straight ends.</small>
+<label>Base / tip flap depth (mm)<input name="endDepth" type="number" value="24"></label>
+<label>Flap rounding (mm)<input name="wedgeRounding" type="number" value="12"></label>
+<small>Set depth to 0 to omit both short flaps. Rounding trims each free corner by at most half the shorter edge.</small>
+<label>Tab size (mm)<input name="tabSize" type="number" value="10"></label>
+<label>Different tip width<input name="taper" type="checkbox"></label>
+<label>Tip width (mm)<input name="tipWidth" type="number" value="100"></label>
+<small>Width changes symmetrically about the centre. The two flaps close on face B. Orange panels close last.</small>
+</div>
+<div id="box-options">
 <small>Total overlap in mm. Negative values leave a gap. Each flap gets half the adjustment.</small>
 <label>Top / bottom<input name="vertical" type="number" value="10"></label>
 <label>Left / right<input name="horizontal" type="number" value="-20"></label>
@@ -91,6 +140,7 @@ footer a{color:#146855}
 <label>Flap angle (°)<input name="angle" type="number" value="45" min="1" max="89"></label>
 <label>Tab width (mm)<input name="tabWidth" type="number" value="10"></label>
 <label>Tab inset (mm)<input name="inset" type="number" value="2"></label>
+</div>
 </details>
 <label>Include fold lines<input name="folds" type="checkbox" checked></label>
 <button type="button" id="download">Download SVG</button>
@@ -125,6 +175,7 @@ It comes without warranty. <a href="https://github.com/mvdw1/box-envelope" targe
 </article></section>
 </main>
 <script src="envelope.js"></script>
+<script src="wedge.js"></script>
 <script>
 const form = document.querySelector('form')
 const preview = document.querySelector('#preview')
@@ -132,6 +183,8 @@ const download = document.querySelector('#download')
 const sheet = document.querySelector('#sheet')
 const warning = document.querySelector('#warning')
 const limits = {
+  longA:[1,400], longB:[1,400], baseWidth:[1,400], baseHeight:[1,150],
+  tipWidth:[1,400], overlap:[0,50], leftReach:[1,124], rightReach:[1,124], baseSetback:[0,60], tipSetback:[0,60], endDepth:[0,60], wedgeRounding:[0,50], tabSize:[1,40],
   w:[1,400], h:[1,400], d:[1,150], vertical:[-97,98], horizontal:[-123,124],
   setback:[0,30], shoulderHeight:[0,50], rounding:[0,50], angle:[1,89], tabWidth:[1,40], inset:[0.1,10]
 }
@@ -187,7 +240,8 @@ function orient() {
   // Keep the orientation key outside the paper, even when viewed edge-on.
   const radians = Math.PI / 180
   const directions = document.querySelector('#directions')
-  const edges = ['Front','Right','Back','Left'].map((name,index) => {
+  const names = form.elements.shape.value === 'wedge' ? ['Right','Tip','Left','Base'] : ['Front','Right','Back','Left']
+  const edges = names.map((name,index) => {
     const angle = (yaw - index*90)*radians
     return {name, x:-Math.sin(angle), depth:Math.cos(angle)*Math.sin(pitch*radians)}
   })
@@ -211,7 +265,7 @@ stage.onpointermove = event => {
 }
 new ResizeObserver(orient).observe(stage)
 
-function buildModel({w,h,d,width,height,tabs,tabWidth,inset,flap}) {
+function buildModel({w,h,d,width,height,tabs,tabWidth,inset,flap,panels,outline,a,rise,left,low}) {
   function group(parent, transform) {
     const node = document.createElement('div')
     node.style.transform = transform
@@ -246,6 +300,33 @@ function buildModel({w,h,d,width,height,tabs,tabWidth,inset,flap}) {
     <rect x="${-halfWidth}" y="${-halfHeight}" width="${width}" height="${height}" fill="url(#squares)"/>
     <path d="M${-halfWidth} 0 H${halfWidth} M0 ${-halfHeight} V${halfHeight}" stroke="#64998c" stroke-width="${step/16}"/>
   </svg>`
+  if (panels) {
+    // All coordinates are in the same unfolded sheet frame. Nesting the
+    // hinges lets a flap follow its wall as both rotate.
+    const net = group(model,'')
+    const nodes = []
+    for (const {points,parent,color} of panels) {
+      const node = group(nodes[parent] || net,'')
+      nodes.push(node)
+      panel(node,outline(points),color)
+    }
+    fold.oninput = () => {
+      const progress = fold.value/100
+      const x = (1-progress)*(left+width/2) + progress*a/2
+      const y = (1-progress)*(low+height/2)
+      net.style.transform = `translate3d(${-x}px,${-y}px,${-rise/2}px)`
+      panels.forEach(({points,angle,phase},i) => {
+        if (!i) return
+        const [[x,y],[u,v]] = points
+        // Five start times (phases -1 to 3), each fold lasts two steps.
+        const fraction = Math.max(0, Math.min(1, (progress*6-phase-1)/2))
+        nodes[i].style.transform = `translate(${x}px,${y}px) rotate3d(${u-x},${v-y},0,${fraction*angle}deg) translate(${-x}px,${-y}px)`
+      })
+    }
+    fold.oninput()
+    orient()
+    return
+  }
   const base = group(model,`translate3d(${-w/2}px,${-h/2}px,${-d/2}px)`)
   panel(base,`M0 0 H${w} V${h} H0`,'#e5f1eb')
   const hinges = []
@@ -295,9 +376,32 @@ repair.onclick = () => {
   render()
 }
 
+const customSides = form.elements.customSides
+customSides.oninput = () => {
+  if (!customSides.checked) return
+  const {baseWidth, overlap, leftReach, rightReach} = form.elements
+  const reach = (baseWidth.valueAsNumber + overlap.valueAsNumber)/2
+  if (Number.isFinite(reach)) leftReach.value = rightReach.value = +reach.toFixed(6)
+}
+
 function render() {
   invalidOverlaps.length = 0
   repair.hidden = true
+  const wedge = form.elements.shape.value === 'wedge'
+  for (const name of ['fields','options']) {
+    document.querySelector('#box-'+name).hidden = wedge
+    document.querySelector('#wedge-'+name).hidden = !wedge
+  }
+  document.querySelector('#box-tabs').hidden = wedge
+  sliders.tipWidth.parentElement.hidden = !form.elements.taper.checked
+  sliders.tabSize.parentElement.hidden = !form.elements.wedgeTabs.checked
+  const seamInfo = document.querySelector('#seam-info')
+  seamInfo.textContent = ''
+  document.querySelector('#side-lengths').hidden = !customSides.checked
+  sliders.overlap.parentElement.hidden = customSides.checked
+  const widthAtBase = form.elements.baseWidth.valueAsNumber
+  const change = form.elements.taper.checked ? (form.elements.tipWidth.valueAsNumber-widthAtBase)/2 : 0
+  limits.leftReach = limits.rightReach = [Math.max(0,-change)+0.1,Math.min(widthAtBase,widthAtBase+change)]
   syncSliders()
   download.disabled = true
   model = null
@@ -307,13 +411,15 @@ function render() {
   document.querySelector('#directions').replaceChildren()
   sheet.textContent = ''
   warning.textContent = ''
-  const settings = {extensionPair:form.elements.extensionPair.value, tabs:form.elements.tabs.checked, includeFolds:form.elements.folds.checked}
+  const settings = {extensionPair:form.elements.extensionPair.value, tabs:wedge ? form.elements.wedgeTabs.checked : form.elements.tabs.checked, includeFolds:form.elements.folds.checked}
   for (const key of Object.keys(sliders)) {
     settings[key] = form.elements[key].valueAsNumber
   }
   let envelope
   try {
-    envelope = createEnvelope(settings)
+    if (wedge && !form.elements.taper.checked) settings.tipWidth = settings.baseWidth
+    if (wedge && customSides.checked) settings.sideLengths = {left:settings.leftReach,right:settings.rightReach}
+    envelope = wedge ? createWedge(settings) : createEnvelope(settings)
   } catch (error) {
     if (!(error instanceof RangeError)) throw error
     warning.textContent = error.message
@@ -326,14 +432,22 @@ function render() {
   preview.innerHTML = svg
   sheet.innerHTML = `<strong>Minimum paper size ≈ ${Math.ceil(width)} × ${Math.ceil(height)} mm</strong><br>Before printer or cutter margins<br>SVG ${+width.toFixed(2)} × ${+height.toFixed(2)} mm · Red cut${folds ? ' · Green fold' : ''}`
   download.disabled = invalidOverlaps.length > 0
-  buildModel({...settings,...envelope})
+  if (wedge) {
+    const amount = +envelope.seam.toFixed(3)
+    const seam = amount === 0 ? 'Flaps meet edge to edge' : Math.abs(amount)+' mm '+(amount>0 ? 'overlap' : 'gap')
+    seamInfo.textContent = seam + ' on face B'
+    sheet.insertAdjacentHTML('beforeend',`<br>Side rise ${+envelope.rise.toFixed(2)} mm · ${seam} on face B`)
+    buildModel({...settings,...envelope,d:envelope.rise})
+  } else {
+    buildModel({...settings,...envelope})
+  }
 }
 form.oninput = render
 form.onsubmit = event => event.preventDefault()
 download.onclick = () => {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([preview.innerHTML], {type:'image/svg+xml'}))
-  link.download = 'envelope.svg'
+  link.download = form.elements.shape.value === 'wedge' ? 'wedge-envelope.svg' : 'envelope.svg'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }

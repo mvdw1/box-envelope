@@ -1,10 +1,10 @@
 # Box envelope
 
-Create a paper wrapper for a rectangular box and export a full-size SVG for laser cutting.
+Create a paper wrapper for a rectangular box or a wedge and export a full-size SVG for laser cutting.
 
 ## Browser editor
 
-Keep [index.html](index.html) and [envelope.js](envelope.js) together. Open index.html locally or serve both files from the same directory. The editor runs entirely in the browser.
+Keep [index.html](index.html), [envelope.js](envelope.js) and [wedge.js](wedge.js) together. Open index.html locally or serve all three files from the same directory. The editor runs entirely in the browser.
 
 1. Enter the inside width, height and depth in millimeters, including clearance. For example, use 124 × 98 × 22 mm for a 122 × 96 × 20 mm box with 2 mm added to each dimension.
 2. Choose whether to include corner tabs. Expand **Advanced** to adjust overlap, rounding, flap angle and tab dimensions. Negative overlap leaves a gap.
@@ -24,6 +24,18 @@ The photos show the same wrapper from both sides. Fold the walls up along the gr
 | ![A card game box beside the tree-patterned cutout](examples/card-game-box/flat.jpg) | ![Raised walls and corner tabs with the plain side facing up](examples/card-game-box/folds.jpg) |
 | **Folding the flaps** | **Sealed wrapper** |
 | ![Two patterned flaps folded over the box](examples/card-game-box/box.jpg) | ![Finished wrapper closed with a small sticker](examples/card-game-box/wrapped.jpg) |
+
+## Wedge wrapper
+
+Choose **Wedge** for a box with a rectangular base and a thin edge at the tip. Use millimeters and include clearance for the paper. A and B run along the same triangular side, from opposite corners of the tall base to the same tip. Width is the distance across the box. Base height is the third edge of the triangle.
+
+The [180 / 180 / 124 / 44 mm example](examples/wedge-180-180-124-44.svg) needs **272 × 334.06 mm** before margins. Lay the box on face A in the middle of the sheet. Fold the small corner tabs inward, raise the base and triangular sides, tuck the short base and tip flaps in and close the orange flaps over face B. They fold along the long edges and meet down the length of the box with 10 mm of overlap by default.
+
+**Base setback** and **Tip setback** pull the free corners of both long flaps toward the middle, leaving their hinges full length. The default 15 mm at each end gives a 150 mm free edge on the 180 mm example. With 24 mm end flaps, this leaves 9 mm of coverage past each setback before rounding. Increase one setback to expose more of that end flap. Set both to zero to restore straight ends. Keep the setbacks smaller than the end flap depth for coverage.
+
+Enable **Advanced → Set side flap lengths** to set the two long flaps independently. Each length is the nominal reach across face B at the base before setbacks. On a 124 mm wide box, two 67 mm flaps overlap by 10 mm. A 40 mm flap and an 84 mm flap meet off-centre. Shorter totals leave a gap. On a tapered wrapper, each flap changes by half the width difference at the tip, keeping the seam consistent along the straight part of the free edge. Turning the option off restores the original overlap setting.
+
+Under **Advanced**, adjust overlap, corner tab size, flap rounding and end flap depth, or enable **Different tip width** for a centered taper. The entered long edges are the actual measured edges, including any sideways slope. The short flaps reach 24 mm onto face B by default. Set their depth to zero to omit them independently of the triangular corner tabs. Rounding trims the outer corners of the four closing flaps while leaving the hinge ends sharp. The tip is a straight line of positive width. The editor checks whether the triangle is possible, the flaps fit, the tabs clear the edges and the flattened panels intersect. The model assumes negligible paper thickness. Try a paper mock-up before cutting expensive stock.
 
 ## Laser cutting
 
@@ -47,7 +59,7 @@ python3 box-envelope.py 124 98 22 1 box-124_98_22_with_tabs.svg
 
 ## Testing
 
-Run `node --test tests/envelope.test.js` with Node.js 20 or newer to check the geometry and compare the SVG output with the examples. No npm packages are required.
+Run `node --test tests/*.test.js` with Node.js 20 or newer to check the geometry and compare the SVG output with the examples. No npm packages are required.
 
 To check browser interactions, run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and open [the browser test](http://127.0.0.1:8000/tests/browser.html). It should display **PASS** above the editor.
 
